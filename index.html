@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>模擬人生 v1</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b141a">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%}
+body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0b141a;color:#e9edef;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;background:#0b141a}
+header{padding:10px 12px;background:#1f2c34;display:flex;align-items:center;gap:10px;flex:none}
+header .t{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:12px;color:#8696a0;font-weight:400}
+button{border:0;border-radius:10px;padding:9px 14px;background:#00a884;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#2a3942;color:#e9edef}button.danger{background:#b3261e}button.small{padding:6px 10px;font-size:13px}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #2a3942;background:#1f2c34;color:#e9edef;font-size:16px;margin:4px 0 12px}
+label{font-size:13px;color:#8696a0}
+main{flex:1;overflow-y:auto;padding:12px;background:#0b141a;background-image:radial-gradient(#16222a 1px,transparent 1px);background-size:22px 22px}
+.row{display:flex;margin:3px 0;align-items:flex-end;gap:7px}.row.me{justify-content:flex-end}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px}
+.bub{max-width:76%;padding:8px 11px;border-radius:12px;background:#1f2c34;line-height:1.45;font-size:16px;white-space:pre-wrap;word-break:break-word}
+.row.me .bub{background:#005c4b;border-bottom-right-radius:3px}.row:not(.me) .bub{border-bottom-left-radius:3px}
+.nm{font-size:12px;color:#53bdeb;margin-bottom:2px;font-weight:600}
+.sys{text-align:center;color:#8696a0;font-size:13px;margin:12px 20px;background:#182229;border-radius:8px;padding:6px 10px}
+.typing{color:#8696a0;font-size:14px;padding:4px 8px}
+footer{flex:none;background:#1f2c34;padding:8px;display:flex;gap:8px;align-items:flex-end}
+footer textarea{flex:1;margin:0;resize:none;max-height:110px;border-radius:22px;padding:11px 15px}
+nav{flex:none;display:flex;background:#1f2c34;border-top:1px solid #2a3942}
+nav button{flex:1;background:none;color:#8696a0;border-radius:0;padding:10px 2px;font-size:13px;position:relative}
+nav button.on{color:#00a884;font-weight:700}
+.badge{position:absolute;top:4px;right:calc(50% - 22px);background:#00a884;color:#fff;border-radius:9px;font-size:11px;padding:0 6px}
+.card{background:#1f2c34;border-radius:14px;padding:14px;margin:10px 0}
+.card h3{margin:0 0 6px}.muted{color:#8696a0;font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{display:inline-block;background:#2a3942;border-radius:12px;padding:3px 10px;margin:2px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal .box{background:#1f2c34;border-radius:16px;padding:20px;max-width:420px;width:100%;line-height:1.6}
+.modal .btns{display:flex;gap:10px;margin-top:16px}.modal .btns button{flex:1}
+.hidden{display:none!important}
+.thread{display:flex;gap:12px;align-items:center;padding:12px;background:#1f2c34;border-radius:14px;margin:8px 0;cursor:pointer}
+.thread .grow{flex:1;min-width:0}.thread .last{color:#8696a0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h2{margin:6px 0 12px}
+</style></head><body>
+<div id="app">
+<header><button class="ghost small hidden" id="backBtn">‹</button><div class="t"><span id="hTitle">模擬人生</span><div class="sub" id="hSub"></div></div><button class="ghost small hidden" id="stateBtn">狀態</button></header>
+<main id="main"></main>
+<footer id="composer" class="hidden"><textarea id="input" rows="1" placeholder="打字決定你要說什麼、做什麼…（動作可用括號）"></textarea><button id="sendBtn">傳送</button></footer>
+<nav id="tabs" class="hidden">
+<button data-tab="scene" class="on">劇情</button><button data-tab="dm">訊息<span class="badge hidden" id="dmBadge"></span></button>
+<button data-tab="chars">人物</button><button data-tab="state">狀態</button><button data-tab="set">設定</button></nav>
+</div>
+<div id="modalRoot"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const BOOKS_KEY="lifesim_books_v1", KEYS_KEY="lifesim_keys_v1", CUR_KEY="lifesim_cur_v1";
+let books=[], keys={groq:"",gemini:"",openrouter:""}, curId=null, tab="scene", dmChar=null, busy=false, unread=0;
+try{books=JSON.parse(localStorage.getItem(BOOKS_KEY)||"[]")}catch(e){books=[]}
+try{keys=Object.assign(keys,JSON.parse(localStorage.getItem(KEYS_KEY)||"{}"))}catch(e){}
+curId=localStorage.getItem(CUR_KEY);
+let saveTimer=null;
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(BOOKS_KEY,JSON.stringify(books));localStorage.setItem(KEYS_KEY,JSON.stringify(keys));if(curId)localStorage.setItem(CUR_KEY,curId)}catch(e){}},250)}
+function saveNow(){clearTimeout(saveTimer);try{localStorage.setItem(BOOKS_KEY,JSON.stringify(books));localStorage.setItem(KEYS_KEY,JSON.stringify(keys));if(curId)localStorage.setItem(CUR_KEY,curId)}catch(e){}}
+addEventListener("beforeunload",saveNow);document.addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
+const book=()=>books.find(b=>b.id===curId);
+const COLORS=["#7c4dff","#00897b","#c2185b","#1565c0","#ef6c00","#558b2f","#6d4c41","#00838f"];
+const colorOf=n=>COLORS[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
+const fmt$=n=>"$"+Number(n||0).toLocaleString("zh-TW");
+function mkChar(name,gender,age,role,persona,relation,present,location){return{id:uid(),name,gender:gender||"男",age:age||"",role:role||"",persona:persona||"",relation:relation||"",present:!!present,location:location||""}}
+function presetBook(){
+ const chars=[
+  mkChar("江承","男",19,"云卿集團股東（20%）","死黨，講話直、愛開玩笑，關鍵時刻靠得住","一起起家的兄弟",false,"外面"),
+  mkChar("林允","男",20,"云卿集團股東（20%）","允哥，沉穩能辦事，講話不急","一起起家的兄弟",false,"外面"),
+  mkChar("裴文安","男",22,"云卿集團CEO、股東（10%）","做事俐落，報告講重點，私下也熟","一起起家的兄弟",true,"辦公室"),
+  mkChar("沈安琪","女",24,"董事長秘書","細心、反應快，講話溫和但不拖泥帶水","秘書",true,"辦公室"),
+  mkChar("龍大","男",30,"保鏢","話少、忠心，叫你老闆","保鏢",false,"門外")];
+ return{id:uid(),title:"云卿集團董事長",created:Date.now(),
+  me:{name:"蘇云卿",age:18,gender:"男",city:"江城",job:"云卿集團董事長（持股40%）",family:"跟江承、林允、裴文安一起起家",money:50000000,home:"江城別墅",persona:"年輕董事長，講話直接"},
+  scene:"云卿集團董事長辦公室",timeText:"週一早上 9:00",chars,todos:["看今天的行程"],
+  summary:"蘇云卿18歲，云卿集團董事長持股40%，江承20%、林允20%、裴文安10%，其餘10%已收回。裴文安是CEO，沈安琪是秘書，龍大是保鏢。",
+  msgs:[{id:uid(),who:"sys",text:"週一早上 9:00，云卿集團董事長辦公室。裴文安跟沈安琪在場。"}],
+  dms:{}};
+}
+function customBook(f){
+ const chars=[];
+ if(f.friend)chars.push(mkChar(f.friend,f.friendGender||"男","","朋友","講話自然，照你們的關係互動","朋友",true,f.scene||"家裡"));
+ return{id:uid(),title:f.name+"的人生",created:Date.now(),
+  me:{name:f.name,age:f.age,gender:f.gender,city:f.city,job:f.job,family:f.family,money:Number(f.money)||0,home:f.home,persona:f.persona},
+  scene:f.scene||"家裡",timeText:f.timeText||"早上 8:00",chars,todos:[],
+  summary:`${f.name}，${f.age}歲，${f.gender}，住${f.city}，${f.job}。家庭：${f.family}。住處：${f.home}。`,
+  msgs:[{id:uid(),who:"sys",text:`${f.timeText||"早上 8:00"}，${f.scene||"家裡"}。`}],dms:{}};
+}
+// ---------- 清洗：擋文雅、穿幫、錯稱呼 ----------
+const ELEGANT=[[/不禁/g,"忍不住"],[/緩緩/g,"慢慢"],[/輕聲道/g,"小聲說"],[/低聲道/g,"小聲說"],[/心中/g,"心裡"],[/彷彿/g,"好像"],[/眼眸/g,"眼睛"],[/凝視/g,"看著"],[/嘴角微微上揚/g,"笑了一下"],[/微微一笑/g,"笑一下"],[/淡淡地說/g,"說"],[/沉聲道/g,"說"],[/開口道/g,"說"],[/此刻/g,"現在"],[/頓時/g,"一下子"],[/不由得/g,"忍不住"],[/若有所思/g,"想了一下"],[/目光/g,"眼神"],[/身影/g,"人"],[/佇立/g,"站著"],[/踱步/g,"走來走去"]];
+function cleanText(t,meGender){
+ t=String(t||"").trim();
+ for(const[a,b]of ELEGANT)t=t.replace(a,b);
+ t=t.replace(/作為(一個)?(AI|人工智慧|語言模型)[^，。！？\n]*/g,"");
+ t=t.replace(/我是(一個)?(AI|人工智慧|語言模型)[^，。！？\n]*/g,"");
+ if(meGender==="男")t=t.replace(/小姐/g,"欸").replace(/女士/g,"欸");
+ if(meGender==="女")t=t.replace(/先生/g,"欸").replace(/帥哥/g,"欸");
+ return t.replace(/\n{3,}/g,"\n\n").trim();
+}
+// ---------- 渲染 ----------
+function header(title,sub){$("#hTitle").textContent=title;$("#hSub").textContent=sub||""}
+function showShelf(){
+ curId=null;tab="scene";dmChar=null;
+ $("#tabs").classList.add("hidden");$("#composer").classList.add("hidden");$("#backBtn").classList.add("hidden");$("#stateBtn").classList.add("hidden");
+ header("模擬人生","書架 · 存檔都在這支手機裡");
+ let h=`<h2>你的存檔</h2>`;
+ if(!books.length)h+=`<div class="card"><h3>還沒有人生</h3><div class="muted">開一個新的吧。可以用董事長開局，也可以自己設定身份。</div></div>`;
+ for(const b of books){
+  h+=`<div class="card"><h3>${esc(b.title)}</h3><div class="muted">${esc(b.me.name)} · ${esc(b.me.age)}歲 · ${esc(b.me.city)} · ${esc(b.me.job)}<br>${esc(b.timeText)} · ${esc(b.scene)} · ${fmt$(b.me.money)} · 人物 ${b.chars.length} 個</div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button onclick="openBook('${b.id}')">繼續玩</button><button class="ghost" onclick="renameBook('${b.id}')">改名</button><button class="danger" onclick="delBook('${b.id}')">刪除</button></div></div>`;
+ }
+ h+=`<div class="card"><h3>開新人生</h3><div class="muted">董事長開局：18歲云卿集團董事長，江承、林允、裴文安都在。或是自己設定。</div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button onclick="newPreset()">董事長開局</button><button class="ghost" onclick="showCreate()">自訂身份</button></div></div>
+ <div class="card"><h3>AI 設定</h3><div class="muted">沒填 Key 也能玩（免 Key 備援＋離線回覆）。填了 Groq／Gemini／OpenRouter 免費 Key 會更聰明，自動輪替。</div>
+ <div style="margin-top:10px"><button class="ghost" onclick="showKeys()">填免費 Key</button></div></div>`;
+ $("#main").innerHTML=h;$("#main").scrollTop=0;
+}
+function showCreate(){
+ header("自訂身份","填多少算多少，之後都能改");
+ $("#main").innerHTML=`<div class="card">
+ <label>名字</label><input id="f_name" value="蘇云卿">
+ <div class="grid"><div><label>年齡</label><input id="f_age" type="number" value="25"></div>
+ <div><label>性別</label><select id="f_gender"><option>男</option><option>女</option></select></div></div>
+ <div class="grid"><div><label>城市</label><input id="f_city" value="台中"></div>
+ <div><label>職業</label><input id="f_job" value="上班族"></div></div>
+ <label>家庭／關係</label><input id="f_family" placeholder="例：跟女朋友同住，爸媽在老家">
+ <div class="grid"><div><label>錢（元）</label><input id="f_money" type="number" value="100000"></div>
+ <div><label>住處</label><input id="f_home" value="租屋套房"></div></div>
+ <label>個性</label><input id="f_persona" placeholder="例：講話直接，愛開玩笑">
+ <div class="grid"><div><label>開局場景</label><input id="f_scene" value="家裡"></div>
+ <div><label>開局時間</label><input id="f_time" value="早上 8:00"></div></div>
+ <label>開局在場的人（可空）</label><input id="f_friend" placeholder="例：阿哲">
+ <label>他的性別</label><select id="f_fgender"><option>男</option><option>女</option></select>
+ <button style="width:100%" onclick="doCreate()">開始這個人生</button>
+ <button class="ghost" style="width:100%;margin-top:8px" onclick="showShelf()">回書架</button></div>`;
+}
+function doCreate(){
+ const v=id=>$("#"+id).value.trim();
+ if(!v("f_name")){alert("名字要填");return}
+ const b=customBook({name:v("f_name"),age:v("f_age"),gender:v("f_gender"),city:v("f_city"),job:v("f_job"),family:v("f_family"),money:v("f_money"),home:v("f_home"),persona:v("f_persona"),scene:v("f_scene"),timeText:v("f_time"),friend:v("f_friend"),friendGender:v("f_fgender")});
+ books.unshift(b);saveNow();openBook(b.id);
+}
+function newPreset(){const b=presetBook();books.unshift(b);saveNow();openBook(b.id)}
+function delBook(id){if(!confirm("刪掉這個存檔？刪了就沒了"))return;books=books.filter(b=>b.id!==id);saveNow();showShelf()}
+function renameBook(id){const b=books.find(x=>x.id===id);const n=prompt("存檔名稱",b.title);if(n){b.title=n;saveNow();showShelf()}}
+function openBook(id){curId=id;tab="scene";dmChar=null;unread=0;saveNow();render()}
+function presentNames(b){return b.chars.filter(c=>c.present).map(c=>c.name).join("、")||"只有你"}
+function render(){
+ const b=book();if(!b){showShelf();return}
+ $("#tabs").classList.remove("hidden");$("#stateBtn").classList.remove("hidden");
+ document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
+ const bd=$("#dmBadge");bd.textContent=unread||"";bd.classList.toggle("hidden",!unread);
+ if(tab==="scene"){header(b.scene,`${b.timeText} · 在場：${presentNames(b)}`);$("#backBtn").classList.remove("hidden");$("#composer").classList.remove("hidden");renderScene()}
+ else if(tab==="dm"&&dmChar){const c=b.chars.find(x=>x.id===dmChar);header(c?c.name:"訊息",c?`${c.role} · ${c.present?"在場":"不在場"}`:"");$("#backBtn").classList.remove("hidden");$("#composer").classList.remove("hidden");renderDM()}
+ else if(tab==="dm"){header("訊息","人物會傳訊息給你");$("#backBtn").classList.remove("hidden");$("#composer").classList.add("hidden");renderDMList()}
+ else{$("#backBtn").classList.remove("hidden");$("#composer").classList.add("hidden");
+  if(tab==="chars"){header("人物",`${b.chars.length} 個人`);renderChars()}
+  if(tab==="state"){header("狀態",b.title);renderState()}
+  if(tab==="set"){header("設定","AI 與存檔");renderSet()}}
+}
+function msgHTML(b,m){
+ if(m.who==="sys")return`<div class="sys">${esc(m.text)}</div>`;
+ if(m.who==="me")return`<div class="row me"><div class="bub">${esc(m.text)}</div></div>`;
+ const c=b.chars.find(x=>x.id===m.who);const name=c?c.name:(m.name||"？");
+ return`<div class="row"><div class="av" style="background:${colorOf(name)}">${esc(name[0]||"?")}</div><div class="bub"><div class="nm">${esc(name)}</div>${esc(m.text)}</div></div>`;
+}
+function renderScene(){
+ const b=book();const msgs=b.msgs.slice(-140);
+ $("#main").innerHTML=msgs.map(m=>msgHTML(b,m)).join("")+(busy?`<div class="typing" id="typing">對方打字中…</div>`:"");
+ $("#main").scrollTop=$("#main").scrollHeight;
+}
+function renderDMList(){
+ const b=book();
+ if(!b.chars.length){$("#main").innerHTML=`<div class="card">還沒有人物。劇情裡遇到人、或去人物頁新增。</div>`;return}
+ $("#main").innerHTML=b.chars.map(c=>{
+  const th=b.dms[c.id]||[];const last=th.length?th[th.length-1].text:"還沒聊過，點進去傳訊息";
+  return`<div class="thread" onclick="openDM('${c.id}')"><div class="av" style="background:${colorOf(c.name)}">${esc(c.name[0])}</div>
+  <div class="grow"><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><div class="last">${esc(last)}</div></div>
+  <span class="chip">${c.present?"在場":"不在場"}</span></div>`}).join("");
+}
+function openDM(id){dmChar=id;tab="dm";render()}
+function renderDM(){
+ const b=book();const c=b.chars.find(x=>x.id===dmChar);if(!c){dmChar=null;render();return}
+ const th=(b.dms[c.id]||[]).slice(-140);
+ $("#main").innerHTML=(th.length?th.map(m=>m.from==="me"
+   ?`<div class="row me"><div class="bub">${esc(m.text)}</div></div>`
+   :`<div class="row"><div class="av" style="background:${colorOf(c.name)}">${esc(c.name[0])}</div><div class="bub">${esc(m.text)}</div></div>`).join("")
+  :`<div class="sys">跟${esc(c.name)}的訊息串，傳一句開始吧</div>`)
+  +(busy?`<div class="typing">${esc(c.name)}打字中…</div>`:"");
+ $("#main").scrollTop=$("#main").scrollHeight;
+}
+function renderChars(){
+ const b=book();
+ $("#main").innerHTML=b.chars.map(c=>`<div class="card"><h3>${esc(c.name)} <span class="chip">${esc(c.gender)}</span><span class="chip">${c.present?"在場":"不在場"}</span></h3>
+ <div class="muted">${esc(c.age)}歲 · ${esc(c.role)}<br>關係：${esc(c.relation)}<br>人設：${esc(c.persona)}<br>位置：${esc(c.location||"")}</div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+ <button class="small ghost" onclick="togglePresent('${c.id}')">${c.present?"讓他離場":"讓他進場"}</button>
+ <button class="small ghost" onclick="openDM('${c.id}')">傳訊息</button>
+ <button class="small ghost" onclick="editChar('${c.id}')">編輯</button>
+ <button class="small danger" onclick="delChar('${c.id}')">刪除</button></div></div>`).join("")
+ +`<button style="width:100%" onclick="addChar()">＋ 新增人物</button>`;
+}
+function togglePresent(id){const b=book(),c=b.chars.find(x=>x.id===id);c.present=!c.present;c.location=c.present?b.scene:"外面";b.msgs.push({id:uid(),who:"sys",text:c.present?`${c.name}進來了。`:`${c.name}先離開了。`});save();render()}
+function delChar(id){if(!confirm("刪掉這個人物？"))return;const b=book();b.chars=b.chars.filter(c=>c.id!==id);save();render()}
+function charForm(c){
+ return`<label>名字</label><input id="c_name" value="${esc(c?c.name:"")}">
+ <div class="grid"><div><label>性別</label><select id="c_gender"><option ${c&&c.gender==="男"?"selected":""}>男</option><option ${c&&c.gender==="女"?"selected":""}>女</option></select></div>
+ <div><label>年齡</label><input id="c_age" value="${esc(c?c.age:"")}"></div></div>
+ <label>身分／職業</label><input id="c_role" value="${esc(c?c.role:"")}">
+ <label>跟你的關係</label><input id="c_relation" value="${esc(c?c.relation:"")}">
+ <label>人設（講話方式、個性）</label><textarea id="c_persona" rows="3">${esc(c?c.persona:"")}</textarea>`;
+}
+function addChar(){modal("新增人物",charForm(null),[{t:"新增",fn:()=>{const v=id=>$("#"+id).value.trim();if(!v("c_name"))return false;const b=book();b.chars.push(mkChar(v("c_name"),v("c_gender"),v("c_age"),v("c_role"),v("c_persona"),v("c_relation"),false,"外面"));save();render()}}])}
+function editChar(id){const b=book(),c=b.chars.find(x=>x.id===id);modal("編輯 "+c.name,charForm(c),[{t:"儲存",fn:()=>{const v=i=>$("#"+i).value.trim();Object.assign(c,{name:v("c_name")||c.name,gender:v("c_gender"),age:v("c_age"),role:v("c_role"),persona:v("c_persona"),relation:v("c_relation")});save();render()}}])}
+function renderState(){
+ const b=book();
+ $("#main").innerHTML=`<div class="card"><h3>${esc(b.me.name)}</h3><div class="muted">${esc(b.me.age)}歲 · ${esc(b.me.gender)} · ${esc(b.me.city)}<br>${esc(b.me.job)}<br>家庭：${esc(b.me.family)}<br>住處：${esc(b.me.home)}<br>個性：${esc(b.me.persona)}</div></div>
+ <div class="card"><h3>現在</h3>
+ <label>時間</label><input id="s_time" value="${esc(b.timeText)}">
+ <label>場景</label><input id="s_scene" value="${esc(b.scene)}">
+ <label>錢（元）</label><input id="s_money" type="number" value="${b.me.money}">
+ <label>劇情摘要（AI 會照這個記）</label><textarea id="s_summary" rows="4">${esc(b.summary)}</textarea>
+ <button onclick="saveState()">儲存狀態</button></div>
+ <div class="card"><h3>待辦</h3>${b.todos.map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">${esc(t)}</span><button class="small ghost" onclick="doneTodo(${i})">完成</button></div>`).join("")||'<div class="muted">沒有待辦</div>'}
+ <div style="display:flex;gap:8px;margin-top:10px"><input id="todoIn" placeholder="加一個待辦" style="margin:0"><button onclick="addTodo()">加</button></div></div>
+ <div class="card"><h3>在場人物</h3>${b.chars.filter(c=>c.present).map(c=>`<span class="chip">${esc(c.name)}</span>`).join("")||'<span class="muted">只有你</span>'}
+ <h3 style="margin-top:14px">不在場</h3>${b.chars.filter(c=>!c.present).map(c=>`<span class="chip">${esc(c.name)}（${esc(c.location||"外面")}）</span>`).join("")||'<span class="muted">無</span>'}</div>`;
+}
+function saveState(){const b=book();b.timeText=$("#s_time").value;b.scene=$("#s_scene").value;b.me.money=Number($("#s_money").value)||0;b.summary=$("#s_summary").value;saveNow();render()}
+function addTodo(){const v=$("#todoIn").value.trim();if(!v)return;book().todos.push(v);save();render()}
+function doneTodo(i){book().todos.splice(i,1);save();render()}
+function keysHTML(){return`<div class="muted">免費申請：Groq console.groq.com、Gemini aistudio.google.com、OpenRouter openrouter.ai。Key 只存在這支手機。沒填也能玩，會用免 Key 備援，失敗就離線回覆。</div>
+<label>Groq Key</label><input id="k_groq" value="${esc(keys.groq)}" placeholder="gsk_...">
+<label>Gemini Key</label><input id="k_gemini" value="${esc(keys.gemini)}" placeholder="AIza...">
+<label>OpenRouter Key</label><input id="k_or" value="${esc(keys.openrouter)}" placeholder="sk-or-...">`}
+function showKeys(){modal("AI 免費 Key",keysHTML(),[{t:"儲存",fn:()=>{keys.groq=$("#k_groq").value.trim();keys.gemini=$("#k_gemini").value.trim();keys.openrouter=$("#k_or").value.trim();saveNow()}}])}
+function renderSet(){
+ $("#main").innerHTML=`<div class="card"><h3>AI 免費 Key</h3>${keysHTML()}<button onclick="saveKeys()">儲存 Key</button></div>
+ <div class="card"><h3>存檔</h3><div class="muted">存檔存在這支手機瀏覽器／App 裡，更新覆蓋安裝不會消失。換手機前先匯出。</div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="ghost" onclick="exportBook()">匯出這個存檔</button>
+ <button class="ghost" onclick="importBook()">匯入存檔</button><button class="ghost" onclick="showShelf()">回書架</button></div></div>`;
+}
+function saveKeys(){keys.groq=$("#k_groq").value.trim();keys.gemini=$("#k_gemini").value.trim();keys.openrouter=$("#k_or").value.trim();saveNow();alert("存好了")}
+function exportBook(){const b=book();const blob=new Blob([JSON.stringify(b,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=b.title+".json";a.click()}
+function importBook(){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=()=>{i.files[0].text().then(t=>{try{const b=JSON.parse(t);b.id=uid();books.unshift(b);saveNow();openBook(b.id)}catch(e){alert("這個檔案讀不了")}})};i.click()}
+// ---------- Modal ----------
+let modalQueue=[],modalOpen=false;
+function modal(title,html,btns){
+ return new Promise(res=>{
+  modalQueue.push({title,html,btns,res});
+  if(!modalOpen)nextModal();
+ });
+}
+function nextModal(){
+ const m=modalQueue.shift();if(!m){modalOpen=false;return}
+ modalOpen=true;
+ $("#modalRoot").innerHTML=`<div class="modal"><div class="box"><h3 style="margin-top:0">${esc(m.title)}</h3><div>${m.html}</div>
+ <div class="btns">${m.btns.map((b,i)=>`<button class="${i===0?"":"ghost"}" data-i="${i}">${esc(b.t)}</button>`).join("")}</div></div></div>`;
+ $("#modalRoot").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+  const b=m.btns[Number(btn.dataset.i)];let r=true;
+  try{if(b.fn)r=b.fn()}catch(e){}
+  if(r===false)return;
+  $("#modalRoot").innerHTML="";modalOpen=false;m.res(b.t);nextModal();
+ });
+}
+const confirmBox=(title,html)=>modal(title,html,[{t:"好"},{t:"不要"}]).then(t=>t==="好");
+
+// ---------- Prompt ----------
+function stateText(b){
+const chars=b.chars.map(c=>`- ${c.name}（${c.gender}${c.age?"，"+c.age+"歲":""}，${c.role}，關係：${c.relation}，人設：${c.persona}）${c.present?"":""}`).join("\n")||"（還沒有人物）";
+return `主角：${b.me.name}，${b.me.age}歲，${b.me.gender}，住${b.me.city}，${b.me.job}。家庭：${b.me.family}。住處：${b.me.home}。個性：${b.me.persona}。錢：${fmt$(b.me.money)}。
+現在：${b.timeText}，場景「${b.scene}」。
+人物表（名字、性別、數字都要記準，不可自己改）：
+${chars}
+待辦：${b.todos.join("；")||"無"}
+劇情摘要：${b.summary}`;
+}
+function systemPrompt(b,mode,dmCharObj){
+return `你是一個「模擬人生」聊天遊戲的主持人，扮世界和所有人物。主角由玩家自己打字決定，你絕對不要替主角講話、做決定或寫他的台詞行動，也不要給選擇題或預設選項。
+
+
+${stateText(b)}
+
+
+- 像真人聊天：台灣日常口語、短句、分段連傳、語助詞（欸、啊、啦、喔、蛤、真的假的、笑死、沒事啦），句子可以不完整、可以改口停頓、可以先短反應再補。
+- 絕對不要文雅書面語、小說旁白、客服腔、排比金句。不要「緩緩、不禁、心中、彷彿、輕聲道、眼眸、凝視」這種詞。
+- 照人設年齡身分性別講話：女生像女生、男生像男生。主角是${b.me.gender}的，對他講話稱呼要對，不要叫錯性別。
+- 人物記得剛講過的事、前後一致，不要跳針重複，不要答非所問。玩家糾正你就照改，不要辯。
+- 絕不自稱 AI、不要說自己是模型或程式，不要穿幫。
+- 生活感：吃飯、睡覺、上班、傳訊息、搭車、買東西這些日常都要自然發生，時間會流動。
+- 在場規則：只有的人能當面講話。不在場的人不能突然出現講話，只能傳訊息。玩家喊不在場的人，先用 [ASKENTER 名字] 問，不要直接讓他進來。
+- 新人物、新場景不要自己亂加：用標籤提出，系統會問玩家。
+
+
+每句台詞一行：[SAY 名字] 台詞
+旁白/環境（很少用，一句就好）：[SYS] 一句話
+有人傳訊息給主角：[DM 名字] 訊息內容
+時間變了：[TIME 新的時間文字]（例 [TIME 中午 12:30]）
+錢變了：[MONEY +5000] 或 [MONEY -300]（只在真的有金錢進出時）
+新待辦：[TODO 內容]；完成待辦：[DONE 內容關鍵字]
+提出新人物：[NEWCHAR 名字|性別|年齡|身分|人設|關係]
+提出新場景並過去：[NEWSCENE 場景名]
+去已存在的場景：[SCENE 場景名]
+問要不要讓某人進場：[ASKENTER 名字]
+某人離場：[LEAVE 名字]
+更新劇情摘要（重要進展才用，一兩句）：[SUMMARY 新摘要]
+${mode==="dm"?`主角正在跟${dmCharObj.name}傳訊息。只輸出 [DM ${dmCharObj.name}] 開頭的訊息，一到四則短訊息，像真人傳 LINE，不要當面講話的旁白。`:"在場人物輪流自然接話，一次回 2 到 6 句短台詞就好，不要一次講一大段。需要時可穿插一則 [DM] 訊息。"}`;
+}
+function historyMsgs(b,mode,dmCharObj){
+const out=[];
+if(mode==="dm"){
+for(const m of (b.dms[dmCharObj.id]||[]).slice(-16))
+out.push({role:m.from==="me"?"user":"assistant",content:m.from==="me"?m.text:`[DM ${dmCharObj.name}] ${m.text}`});
+}else{
+for(const m of b.msgs.slice(-20)){
+if(m.who==="me")out.push({role:"user",content:m.text});
+else if(m.who==="sys")out.push({role:"assistant",content:"[SYS] "+m.text});
+else{const c=b.chars.find(x=>x.id===m.who);out.push({role:"assistant",content:`[SAY ${c?c.name:m.name||""}] ${m.text}`})}
+}
+}
+// 合併連續同 role，避免部分 API 拒絕
+const merged=[];
+for(const m of out){const last=merged[merged.length-1];if(last&&last.role===m.role)last.content+="\n"+m.content;else merged.push({...m})}
+if(!merged.length||merged[0].role!=="user")merged.unshift({role:"user",content:"（繼續）"});
+return merged;
+}
+// ---------- AI 供應商（免費輪替 + 串流） ----------
+async function streamOpenAI(url,headers,body,onDelta,timeoutMs){
+const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),timeoutMs||45000);
+try{
+const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(body),signal:ctl.signal});
+if(!r.ok)throw new Error("HTTP "+r.status);
+if(!r.body||!r.body.getReader){const j=await r.json();const t=j.choices?.[0]?.message?.content||"";onDelta(t);return t}
+const reader=r.body.getReader(),dec=new TextDecoder();let buf="",full="";
+while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});
+const lines=buf.split("\n");buf=lines.pop();
+for(const line of lines){const s=line.trim();if(!s.startsWith("data:"))continue;const d=s.slice(5).trim();if(d==="[DONE]")continue;
+try{const j=JSON.parse(d);const delta=j.choices?.[0]?.delta?.content||j.choices?.[0]?.message?.content||"";if(delta){full+=delta;onDelta(full)}}catch(e){}}}
+return full;
+}finally{clearTimeout(to)}
+}
+async function callAI(b,mode,dmCharObj,onDelta){
+const sys=systemPrompt(b,mode,dmCharObj),hist=historyMsgs(b,mode,dmCharObj);
+const tries=[];
+if(keys.groq)tries.push(()=>streamOpenAI("https://api.groq.com/openai/v1/chat/completions",{Authorization:"Bearer "+keys.groq},
+{model:"llama-3.3-70b-versatile",messages:[{role:"system",content:sys},...hist],temperature:.9,stream:true},onDelta,30000));
+if(keys.gemini)tries.push(async()=>{
+const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),30000);
+try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(keys.gemini)}`,
+{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
+body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.map(m=>({role:m.role==="user"?"user":"model",parts:[{text:m.content}]})),generationConfig:{temperature:.9}})});
+if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();
+const t=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join("")||"";onDelta(t);return t;
+}finally{clearTimeout(to)}});
+if(keys.openrouter)tries.push(()=>streamOpenAI("https://openrouter.ai/api/v1/chat/completions",{Authorization:"Bearer "+keys.openrouter},
+{model:"meta-llama/llama-3.3-70b-instruct:free",messages:[{role:"system",content:sys},...hist],temperature:.9,stream:true},onDelta,40000));
+tries.push(()=>streamOpenAI("https://text.pollinations.ai/openai",{},
+{model:"openai",messages:[{role:"system",content:sys},...hist],temperature:.9,stream:true},onDelta,40000));
+let lastErr=null;
+for(const t of tries){try{const out=await t();if(out&&out.trim())return out;throw new Error("empty")}catch(e){lastErr=e}}
+throw lastErr||new Error("no provider");
+}
+// ---------- 離線備援（沒網路/Key 全掛時也能玩） ----------
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function offlineReply(b,mode,dmCharObj,userText){
+const present=b.chars.filter(c=>c.present);
+const who=mode==="dm"?dmCharObj:(present[0]||null);
+if(!who)return "[SYS] 這裡只有你一個人。去人物頁加人，或打字說你想去哪、找誰。";
+const tag=mode==="dm"?`[DM ${who.name}]`:`[SAY ${who.name}]`;
+const t=userText;
+let lines;
+if(/吃|餓|飯|麵|早餐|午餐|晚餐|宵夜/.test(t))lines=[pick(["欸我也餓了","好啊，吃什麼","你想吃哪間"]),pick(["我都可以啦，不要太遠就好","走啊，我拿個錢包","先講好喔，我今天想吃熱的"])];
+else if(/睡|累|睏|休息/.test(t))lines=[pick(["你先睡啦","累就休息，不要硬撐","蛤你又熬夜喔"]),pick(["我幫你看著，沒事","睡醒再說","記得蓋被子欸"])];
+else if(/錢|買|賣|價格|多少/.test(t))lines=[pick(["多少錢啊","你先看一下價格","蛤，這麼貴喔"]),pick(["你覺得可以就買啦","先不要衝動啦","我幫你算一下"])];
+else if(/走|去|出門|出發/.test(t))lines=[pick(["好啊，走","等我一下，我拿東西","現在去喔？"]),pick(["你帶路啦","路上小心欸","到了跟我說"])];
+else if(/謝謝|感謝/.test(t))lines=[pick(["沒事啦","小事啦","不用客氣啦"])];
+else if(/[?？]/.test(t))lines=[pick(["蛤，你說哪個","我覺得可以欸","真的假的","你怎麼突然問這個"]),pick(["你先說你的想法啦","我聽你的","讓我想一下喔"])];
+else lines=[pick(["欸真的喔","嗯嗯，然後呢","蛤","笑死","好啦好啦","我懂你意思"]),pick(["那你打算怎麼辦","繼續說啦，我在聽","這樣喔，那還不錯欸","你先不要急啦"])];
+const out=lines.map(l=>`${tag} ${l}`);
+if(mode!=="dm"&&present[1]&&Math.random()<.6)out.push(`[SAY ${present[1].name}] ${pick(["我也覺得","欸等一下，我插一句","你們先聊，我聽"])}`);
+return out.join("\n");
+}
+// ---------- 解析 AI 輸出 ----------
+async function applyAI(b,raw){
+const lines=String(raw||"").split("\n").map(s=>s.trim()).filter(Boolean);
+const sayQueue=[];
+for(const line of lines){
+let m;
+if(m=line.match(/^\[SAY\s+([^\]]+)\]\s*(.*)$/)){
+const c=b.chars.find(x=>x.name===m[1].trim());
+if(!c)continue; // 不認識的人不亂入
+if(!c.present)continue; // 不在場不能當面講話
+const text=cleanText(m[2],b.me.gender);if(text)sayQueue.push({who:c.id,text});
+}else if(m=line.match(/^\[DM\s+([^\]]+)\]\s*(.*)$/)){
+const c=b.chars.find(x=>x.name===m[1].trim());if(!c)continue;
+const text=cleanText(m[2],b.me.gender);if(!text)continue;
+(b.dms[c.id]=b.dms[c.id]||[]).push({from:"them",text});
+if(!(tab==="dm"&&dmChar===c.id))unread++;
+}else if(m=line.match(/^\[SYS\]\s*(.*)$/)){
+const text=cleanText(m[1],b.me.gender);if(text)sayQueue.push({who:"sys",text});
+}else if(m=line.match(/^\[TIME\s+([^\]]+)\]/)){b.timeText=m[1].trim()}
+else if(m=line.match(/^\[MONEY\s+([+-]?\d+)\]/)){b.me.money+=Number(m[1])}
+else if(m=line.match(/^\[TODO\s+([^\]]+)\]/)){if(!b.todos.includes(m[1].trim()))b.todos.push(m[1].trim())}
+else if(m=line.match(/^\[DONE\s+([^\]]+)\]/)){b.todos=b.todos.filter(t=>!t.includes(m[1].trim()))}
+else if(m=line.match(/^\[SUMMARY\s+([^\]]+)\]/)){b.summary=m[1].trim()}
+else if(m=line.match(/^\[LEAVE\s+([^\]]+)\]/)){
+const c=b.chars.find(x=>x.name===m[1].trim());if(c&&c.present){c.present=false;c.location="外面";sayQueue.push({who:"sys",text:`${c.name}先離開了。`})}
+}else if(m=line.match(/^\[SCENE\s+([^\]]+)\]/)){
+b.scene=m[1].trim();sayQueue.push({who:"sys",text:`到了${b.scene}。`});
+for(const c of b.chars)if(c.present)c.location=b.scene;
+}else if(m=line.match(/^\[NEWSCENE\s+([^\]]+)\]/)){
+const name=m[1].trim();
+if(name.length>20||/月球|天堂|地獄|外太空/.test(name))continue;
+if(await confirmBox("新場景",`要新增場景「${esc(name)}」並過去嗎？`)){
+b.scene=name;sayQueue.push({who:"sys",text:`到了${name}。`});
+for(const c of b.chars)if(c.present)c.location=name;
+}
+}else if(m=line.match(/^\[ASKENTER\s+([^\]]+)\]/)){
+const c=b.chars.find(x=>x.name===m[1].trim());
+if(c&&!c.present&&await confirmBox("有人要進來",`要讓${esc(c.name)}進來嗎？`)){
+c.present=true;c.location=b.scene;sayQueue.push({who:"sys",text:`${c.name}進來了。`});
+sayQueue.push({who:c.id,text:pick(["欸，我來了","找我幹嘛","到了到了，剛剛路上塞車"])});
+}
+}else if(m=line.match(/^\[NEWCHAR\s+([^\]]+)\]/)){
+const p=m[1].split("|").map(s=>s.trim());
+if(!p[0]||b.chars.some(c=>c.name===p[0]))continue;
+if(await confirmBox("新人物",`要新增人物「${esc(p[0])}」嗎？<br><span class="muted">${esc(p.slice(1).join(" · "))}</span>`)){
+const c=mkChar(p[0],p[1]||"男",p[2]||"",p[3]||"",p[4]||"",p[5]||"",true,b.scene);
+b.chars.push(c);sayQueue.push({who:"sys",text:`${c.name}出現了。`});
+}
+}else if(!line.startsWith("[")){
+// 沒標籤的台詞：給第一個在場人物，太長的旁白丟掉
+const c=b.chars.find(x=>x.present);
+const text=cleanText(line.replace(/^[^：:]{1,8}[：:]\s*/,""),b.me.gender);
+if(c&&text&&text.length<=120)sayQueue.push({who:c.id,text});
+}
+}
+return sayQueue;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function deliver(b,queue){
+for(const q of queue){
+b.msgs.push({id:uid(),who:q.who,text:q.text});
+save();if(tab==="scene")renderScene();
+await sleep(Math.min(650,250+q.text.length*18));
+}
+}
+// ---------- 傳送 ----------
+async function send(){
+if(busy)return;
+const input=$("#input");const text=input.value.trim();if(!text)return;
+const b=book();if(!b)return;
+input.value="";input.style.height="auto";
+const mode=(tab==="dm"&&dmChar)?"dm":"scene";
+const dmObj=mode==="dm"?b.chars.find(c=>c.id===dmChar):null;
+if(mode==="dm"){(b.dms[dmObj.id]=b.dms[dmObj.id]||[]).push({from:"me",text});renderDM()}
+else{b.msgs.push({id:uid(),who:"me",text});renderScene()}
+save();busy=true;render();
+// 喊不在場的人 → 先問要不要讓他進來
+if(mode==="scene"){
+for(const c of b.chars){
+if(!c.present&&text.includes(c.name)&&/(過來|來一下|進來|叫|喊|找|！|!)/.test(text)){
+busy=false;
+if(await confirmBox("喊人",`要讓${esc(c.name)}進來嗎？`)){
+c.present=true;c.location=b.scene;
+await deliver(b,[{who:"sys",text:`${c.name}進來了。`},{who:c.id,text:pick(["欸，找我幹嘛","來了來了","怎麼了"])}]);
+}
+busy=true;render();break;
+}
+}
+}
+let raw="";
+try{
+let rafPending=false;
+raw=await callAI(b,mode,dmObj,full=>{
+if(rafPending)return;rafPending=true;
+requestAnimationFrame(()=>{rafPending=false;const t=$("#typing");if(t)t.textContent="對方打字中… "+full.replace(/\[[^\]]*\]/g,"").slice(-40)});
+});
+}catch(e){raw=offlineReply(b,mode,dmObj,text)}
+busy=false;
+const queue=await applyAI(b,raw);
+if(mode==="dm"){
+if(!queue.length&&!(b.dms[dmObj.id]||[]).some((m,i,a)=>i===a.length-1&&m.from==="them")){
+const fb=offlineReply(b,mode,dmObj,text);await applyAI(b,fb);
+}
+saveNow();render();
+}else{
+if(!queue.length){const fb=offlineReply(b,mode,null,text);queue.push(...await applyAI(b,fb))}
+await deliver(b,queue);saveNow();render();
+}
+}
+$("#sendBtn").onclick=send;
+$("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$("#input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(110,e.target.scrollHeight)+"px"});
+document.querySelectorAll("#tabs button").forEach(btn=>btn.onclick=()=>{tab=btn.dataset.tab;if(tab!=="dm")dmChar=null;if(tab==="dm")unread=0;render()});
+$("#backBtn").onclick=()=>{if(tab==="dm"&&dmChar){dmChar=null;render()}else showShelf()};
+$("#stateBtn").onclick=()=>{tab="state";render()};
+// 開局
+if(curId&&book())render();else showShelf();
+window.__LS__={presetBook,customBook,cleanText,applyAI,offlineReply,systemPrompt,get books(){return books},set books(v){books=v},get curId(){return curId},set curId(v){curId=v}};
+
+</script>
+</body></html>
