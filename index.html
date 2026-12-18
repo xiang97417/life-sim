@@ -1,38 +1,25 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>模擬人生 v2</title>
+<title>模擬人生</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e141b">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%}
 body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0e141b;color:#e9edef;overflow:hidden}
 #app{height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;background:#0e141b;position:relative}
-header{padding:8px 10px;background:#17212b;display:flex;align-items:center;gap:6px;flex:none;border-bottom:1px solid #22303c;z-index:5}
-header .t{font-weight:700;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-header .sub{font-size:11px;color:#8fa3b0;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.iconBtn{background:none;border:0;color:#cfe3ee;font-size:20px;width:40px;height:40px;border-radius:50%;cursor:pointer;position:relative;flex:none}
-.iconBtn:active{background:#22303c}
-.badge{position:absolute;top:2px;right:0;background:#00a884;color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:16px}
 button{border:0;border-radius:10px;padding:9px 14px;background:#00a884;color:#fff;font-size:15px;cursor:pointer}
 button.ghost{background:#22303c;color:#e9edef}button.danger{background:#b3261e}button.small{padding:6px 10px;font-size:13px}
 input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #2a3942;background:#17212b;color:#e9edef;font-size:16px;margin:4px 0 12px}
 label{font-size:13px;color:#8fa3b0}
-main{flex:1;overflow-y:auto;padding:12px 12px 16px;background:#0e141b;scroll-behavior:smooth}
-.row{display:flex;margin:2px 0;align-items:flex-end;gap:7px}.row.me{justify-content:flex-end}
-.row.first{margin-top:12px}
-.av{width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px}
-.av.spacer{background:none}
-.bub{max-width:78%;padding:8px 12px;border-radius:16px;background:#1c2a36;line-height:1.5;font-size:16px;white-space:pre-wrap;word-break:break-word}
-.row.me .bub{background:#005c4b;border-bottom-right-radius:4px}
-.row:not(.me) .bub{border-bottom-left-radius:4px}
-.nm{font-size:12px;margin:0 0 2px 39px;font-weight:700}
-.sys{text-align:center;color:#8fa3b0;font-size:12.5px;margin:14px auto;background:#17212b;border-radius:10px;padding:5px 12px;width:fit-content;max-width:92%}
-.narr{margin:12px 4px 4px;line-height:1.65;font-size:16px;white-space:pre-wrap;word-break:break-word;color:#dbe7ee}
-.earlier{display:block;margin:4px auto 10px;background:#17212b;color:#8fa3b0;border:1px solid #22303c}
-.typing{display:flex;gap:7px;align-items:center;color:#8fa3b0;font-size:14px;padding:8px 4px}
+main{flex:1;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;background:#0e141b;scroll-behavior:smooth;-webkit-touch-callout:none}
+.ai{margin:14px 2px;line-height:1.65;font-size:16.5px;white-space:pre-wrap;word-break:break-word;color:#e9edef}
+.meWrap{display:flex;justify-content:flex-end;margin:14px 0}
+.meBub{max-width:82%;padding:9px 14px;border-radius:18px;border-bottom-right-radius:5px;background:#005c4b;line-height:1.55;font-size:16.5px;white-space:pre-wrap;word-break:break-word}
+.typing{display:flex;gap:7px;align-items:center;padding:14px 2px}
 .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8fa3b0;margin-right:3px;animation:blink 1.2s infinite}
 .dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.backBtn{background:none;color:#8fa3b0;padding:4px 2px 10px;font-size:14px}
 footer{flex:none;background:#0e141b;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end}
 footer textarea{flex:1;margin:0;resize:none;max-height:120px;border-radius:24px;padding:12px 16px;background:#17212b;border:1px solid #22303c}
 #sendBtn{width:46px;height:46px;border-radius:50%;font-size:20px;padding:0;flex:none}
@@ -43,8 +30,6 @@ footer textarea{flex:1;margin:0;resize:none;max-height:120px;border-radius:24px;
 #drawerWrap.open #scrim{opacity:1}
 #drawer{position:absolute;top:0;left:0;bottom:0;width:min(300px,84vw);background:#131e28;transform:translateX(-102%);transition:transform .22s;padding:16px 12px;overflow-y:auto}
 #drawerWrap.open #drawer{transform:none}
-#drawer h3{margin:2px 6px 4px;font-size:17px}
-#drawer .muted{margin:0 6px 12px}
 .ditem{display:flex;width:100%;text-align:left;background:none;color:#e9edef;padding:12px 10px;border-radius:12px;font-size:16px;align-items:center;gap:10px}
 .ditem:active,.ditem.on{background:#1c2a36}
 .ditem .cnt{margin-left:auto;color:#8fa3b0;font-size:13px}
@@ -61,14 +46,9 @@ footer textarea{flex:1;margin:0;resize:none;max-height:120px;border-radius:24px;
 h2{margin:6px 0 12px}
 </style></head><body>
 <div id="app">
-<header>
-<button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-<div class="t"><span id="hTitle">模擬人生</span><div class="sub" id="hSub"></div></div>
-<button class="iconBtn hidden" id="dmBtn" aria-label="訊息">✉<span class="badge hidden" id="dmBadge"></span></button>
-</header>
 <main id="main"></main>
 <footer id="composer" class="hidden">
-<textarea id="input" rows="1" placeholder="打字決定你要說什麼、做什麼…（動作放括號）"></textarea>
+<textarea id="input" rows="1" placeholder="傳訊息…"></textarea>
 <button id="sendBtn" aria-label="傳送">↑</button>
 </footer>
 </div>
@@ -89,8 +69,6 @@ function save(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,250)}
 function saveNow(){clearTimeout(saveTimer);try{localStorage.setItem(BOOKS_KEY,JSON.stringify(books));localStorage.setItem(KEYS_KEY,JSON.stringify(keys));if(curId)localStorage.setItem(CUR_KEY,curId)}catch(e){}}
 addEventListener("beforeunload",saveNow);document.addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
 const book=()=>books.find(b=>b.id===curId);
-const COLORS=["#7c4dff","#00897b","#c2185b","#1565c0","#ef6c00","#558b2f","#8d6e63","#00838f","#ad1457","#4527a0"];
-const colorOf=n=>COLORS[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
 const fmt$=n=>"$"+Number(n||0).toLocaleString("zh-TW");
 function mkChar(name,gender,age,role,persona,relation,present,location){return{id:uid(),name,gender:gender||"男",age:age||"",role:role||"",persona:persona||"",relation:relation||"",present:!!present,location:location||""}}
 // 匯入/舊存檔補齊欄位，聊天室匯出的存檔直接接著演
@@ -143,43 +121,57 @@ function cleanText(t,meGender){
  if(meGender==="女")t=t.replace(/先生/g,"欸").replace(/帥哥/g,"欸");
  return t.replace(/\n{3,}/g,"\n\n").trim();
 }
-// ---------- 介面：打開就是聊天室，面板收進側邊 ----------
-function header(title,sub){$("#hTitle").textContent=title;$("#hSub").textContent=sub||""}
-function presentNames(b){return b.chars.filter(c=>c.present).map(c=>c.name).join("、")||"只有你"}
+// ---------- 介面：純聊天，只有對話跟輸入框；設定長按畫面才出現 ----------
+function header(){} // v3 純聊天：沒有頂欄、沒有標題
 function openDrawer(){
  const b=book();
  const items=b?[
-  ["scene","💬 劇情聊天",""],
-  ["dm","✉️ 訊息",unread?unread+" 則新訊息":""],
-  ["chars","👥 人物",b.chars.length+" 人"],
-  ["state","📌 狀態 · 待辦",b.todos.length?b.todos.length+" 個待辦":""],
-  ["shelf","📚 書架 · 存檔",books.length+" 個存檔"],
-  ["set","⚙️ 設定 · AI Key",""],
- ]:[["shelf","📚 書架 · 存檔",books.length+" 個存檔"],["set","⚙️ 設定 · AI Key",""]];
- $("#drawer").innerHTML=(b?`<h3>${esc(b.title)}</h3><div class="muted">${esc(b.timeText)} · ${esc(b.scene)}<br>在場：${esc(presentNames(b))} · ${fmt$(b.me.money)}</div>`
-  :`<h3>模擬人生</h3><div class="muted">你打字決定，人物像真人接話</div>`)
-  +items.map(([v,t,c])=>`<button class="ditem ${view===v?"on":""}" onclick="go('${v}')">${t}<span class="cnt">${esc(c)}</span></button>`).join("")
-  +`<div class="muted" style="margin-top:16px">存檔存在這支手機裡，更新不會消失。換手機前到設定匯出。</div>`;
+  ["scene","回到聊天",""],
+  ["dm","訊息",unread?unread+" 則新訊息":""],
+  ["chars","人物",b.chars.length+" 人"],
+  ["state","狀態 · 待辦",b.todos.length?b.todos.length+" 個待辦":""],
+  ["shelf","書架 · 存檔",books.length+" 個存檔"],
+  ["set","設定 · AI Key",""],
+ ]:[["scene","回到聊天",""],["shelf","書架 · 存檔",books.length+" 個存檔"],["set","設定 · AI Key",""]];
+ $("#drawer").innerHTML=items.map(([v,t,c])=>`<button class="ditem ${view===v?"on":""}" onclick="go('${v}')">${t}<span class="cnt">${esc(c)}</span></button>`).join("")
+  +`<div class="muted" style="margin:16px 6px 0">存檔存在這支手機裡，更新不會消失。換手機前到設定匯出。</div>`;
  $("#drawerWrap").classList.add("open");
 }
 function closeDrawer(){$("#drawerWrap").classList.remove("open")}
 function go(v){view=v;if(v!=="dm")dmChar=null;if(v==="dm")unread=0;closeDrawer();render()}
 function showShelf(){view="shelf";dmChar=null;render()}
+let welcomeLog=[];
+function renderWelcome(){
+ $("#composer").classList.remove("hidden");
+ const intro="想怎麼開始？\n打「董事長」，就用云卿集團董事長開局。打「自訂」，自己設定身份。\n有存檔要匯入的話，長按畫面空白處。";
+ $("#main").innerHTML=`<div class="ai">${esc(intro)}</div>`
+  +welcomeLog.map(m=>m.me?`<div class="meWrap"><div class="meBub">${esc(m.text)}</div></div>`:`<div class="ai">${esc(m.text)}</div>`).join("");
+ $("#main").scrollTop=$("#main").scrollHeight;
+}
 function render(){
  const b=book();
- const bd=$("#dmBadge");bd.textContent=unread||"";bd.classList.toggle("hidden",!unread||!b);
- $("#dmBtn").classList.toggle("hidden",!b);
- if(!b){header("模擬人生","你打字決定，人物像真人接話");$("#composer").classList.add("hidden");renderShelf();return}
- if(view==="scene"){header(b.title,`${b.timeText} · ${b.scene} · 在場：${presentNames(b)}`);$("#composer").classList.remove("hidden");renderScene()}
- else if(view==="dm"&&dmChar){const c=b.chars.find(x=>x.id===dmChar);header(c?c.name:"訊息",c?`${c.role} · ${c.present?"在場":"不在場 · "+(c.location||"外面")}`:"");$("#composer").classList.remove("hidden");renderDM()}
- else if(view==="dm"){header("訊息","人物會傳訊息給你，點進去聊");$("#composer").classList.add("hidden");renderDMList()}
+ if(!b){
+  if(view==="shelf"||view==="create"||view==="set"){
+   $("#composer").classList.add("hidden");
+   if(view==="shelf")renderShelf();else if(view==="create")renderCreate();else renderSet();
+   $("#main").innerHTML=`<button class="backBtn" onclick="view='scene';render()">← 回到聊天</button>`+$("#main").innerHTML;
+  }else{view="scene";renderWelcome()}
+  return;
+ }
+ if(view==="scene"){$("#composer").classList.remove("hidden");renderScene()}
+ else if(view==="dm"&&dmChar){$("#composer").classList.remove("hidden");renderDM();
+  $("#main").innerHTML=`<button class="backBtn" onclick="go('scene')">← 回到聊天</button>`+$("#main").innerHTML;
+  $("#main").scrollTop=$("#main").scrollHeight}
  else{$("#composer").classList.add("hidden");
-  if(view==="chars"){header("人物",`${b.chars.length} 個人 · 在場：${presentNames(b)}`);renderChars()}
-  else if(view==="state"){header("狀態",b.title);renderState()}
-  else if(view==="shelf"){header("書架","存檔都在這支手機裡");renderShelf()}
-  else if(view==="create"){header("自訂身份","填多少算多少，之後都能改");renderCreate()}
-  else if(view==="set"){header("設定","AI 與存檔");renderSet()}
-  else{view="scene";render()}}
+  if(view==="dm")renderDMList();
+  else if(view==="chars")renderChars();
+  else if(view==="state")renderState();
+  else if(view==="shelf")renderShelf();
+  else if(view==="create")renderCreate();
+  else if(view==="set")renderSet();
+  else{view="scene";render();return}
+  $("#main").innerHTML=`<button class="backBtn" onclick="go('scene')">← 回到聊天</button>`+$("#main").innerHTML;
+  $("#main").scrollTop=0}
 }
 function renderShelf(){
  let h=`<h2>你的存檔</h2>`;
@@ -223,27 +215,28 @@ function newPreset(){const b=presetBook();books.unshift(b);saveNow();openBook(b.
 function delBook(id){if(!confirm("刪掉這個存檔？刪了就沒了"))return;books=books.filter(b=>b.id!==id);if(curId===id)curId=books[0]?books[0].id:null;saveNow();render()}
 function renameBook(id){const b=books.find(x=>x.id===id);const n=prompt("存檔名稱",b.title);if(n){b.title=n;saveNow();render()}}
 function openBook(id){curId=id;view="scene";dmChar=null;unread=0;showCount=80;saveNow();render()}
-// 聊天室式訊息：連續同一個人講話只顯示一次名字頭像；
-// 聊天室匯入的長旁白（who=sys 但含對話）用整段文字呈現，不擠成置中小字
-function isNarr(m){return m.who==="sys"&&(m.text.length>60||m.text.includes("「"))}
-function msgHTML(b,m,prev){
- if(m.who==="sys")return isNarr(m)?`<div class="narr">${esc(m.text)}</div>`:`<div class="sys">${esc(m.text)}</div>`;
- if(m.who==="me")return`<div class="row me ${!prev||prev.who!=="me"?"first":""}"><div class="bub">${esc(m.text)}</div></div>`;
- const c=b.chars.find(x=>x.id===m.who);const name=c?c.name:(m.name||"？");
- const first=!prev||prev.who!==m.who;
- return (first?`<div class="nm" style="color:${colorOf(name)}">${esc(name)}</div>`:"")
-  +`<div class="row ${first?"":""}">${first?`<div class="av" style="background:${colorOf(name)}">${esc(name[0]||"?")}</div>`:`<div class="av spacer"></div>`}<div class="bub">${esc(m.text)}</div></div>`;
+// 純聊天呈現：對方就是一則純文字訊息，人物台詞寫在內容裡（江承：「…」），
+// 沒有頭像、沒有名字標籤、沒有人物氣泡；連續的對方訊息合併成一則。
+function lineText(b,m){
+ if(m.who==="ai"||m.who==="sys")return m.text;
+ if(m.who==="dmnote")return `${m.name}傳訊息：「${m.text}」`;
+ const c=b.chars.find(x=>x.id===m.who);
+ return `${c?c.name:(m.name||"？")}：「${m.text}」`;
 }
-function typingHTML(label){return`<div class="typing"><span class="dots"><span></span><span></span><span></span></span>${esc(label||"對方輸入中")}</div>`}
+function typingHTML(){return`<div class="typing"><span class="dots"><span></span><span></span><span></span></span></div>`}
 function renderScene(keepScroll){
  const b=book();const main=$("#main");
  const oldH=main.scrollHeight,oldTop=main.scrollTop;
  const start=Math.max(0,b.msgs.length-showCount);
  const msgs=b.msgs.slice(start);
- let h="";
- if(start>0)h+=`<button class="earlier small" onclick="loadEarlier()">↑ 載入更早的對話（還有 ${start} 則）</button>`;
- h+=msgs.map((m,i)=>msgHTML(b,m,i>0?msgs[i-1]:null)).join("");
- if(busy)h+=typingHTML("對方輸入中");
+ let h="",buf=[];
+ const flush=()=>{if(buf.length){h+=`<div class="ai">${esc(buf.join("\n"))}</div>`;buf=[]}};
+ for(const m of msgs){
+  if(m.who==="me"){flush();h+=`<div class="meWrap"><div class="meBub">${esc(m.text)}</div></div>`}
+  else buf.push(lineText(b,m));
+ }
+ flush();
+ if(busy)h+=typingHTML();
  main.innerHTML=h;
  if(keepScroll)main.scrollTop=oldTop+(main.scrollHeight-oldH);
  else main.scrollTop=main.scrollHeight;
@@ -254,7 +247,7 @@ function renderDMList(){
  if(!b.chars.length){$("#main").innerHTML=`<div class="card">還沒有人物。劇情裡遇到人、或去人物頁新增。</div>`;return}
  $("#main").innerHTML=b.chars.map(c=>{
   const th=b.dms[c.id]||[];const last=th.length?th[th.length-1].text:"還沒聊過，點進去傳訊息";
-  return`<div class="thread" onclick="openDM('${c.id}')"><div class="av" style="background:${colorOf(c.name)}">${esc(c.name[0])}</div>
+  return`<div class="thread" onclick="openDM('${c.id}')">
   <div class="grow"><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><div class="last">${esc(last)}</div></div>
   <span class="chip">${c.present?"在場":"不在場"}</span></div>`}).join("");
  $("#main").scrollTop=0;
@@ -263,14 +256,11 @@ function openDM(id){dmChar=id;view="dm";unread=0;render()}
 function renderDM(){
  const b=book();const c=b.chars.find(x=>x.id===dmChar);if(!c){dmChar=null;render();return}
  const th=(b.dms[c.id]||[]).slice(-140);
- $("#main").innerHTML=(th.length?th.map((m,i)=>{
-   const prev=th[i-1];
-   if(m.from==="me")return`<div class="row me ${!prev||prev.from!=="me"?"first":""}"><div class="bub">${esc(m.text)}</div></div>`;
-   const first=!prev||prev.from!=="them";
-   return`<div class="row ${first?"first":""}">${first?`<div class="av" style="background:${colorOf(c.name)}">${esc(c.name[0])}</div>`:`<div class="av spacer"></div>`}<div class="bub">${esc(m.text)}</div></div>`;
-  }).join("")
-  :`<div class="sys">跟${esc(c.name)}的訊息串，傳一句開始吧</div>`)
-  +(busy?typingHTML(c.name+"輸入中"):"");
+ $("#main").innerHTML=(th.length?th.map(m=>m.from==="me"
+   ?`<div class="meWrap"><div class="meBub">${esc(m.text)}</div></div>`
+   :`<div class="ai">${esc(m.text)}</div>`).join("")
+  :`<div class="ai">跟${esc(c.name)}的訊息串，傳一句開始吧。</div>`)
+  +(busy?typingHTML():"");
  $("#main").scrollTop=$("#main").scrollHeight;
 }
 function renderChars(){
@@ -327,7 +317,7 @@ function renderSet(){
  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${b?`<button class="ghost" onclick="exportBook()">匯出這個存檔</button>`:""}
  <button class="ghost" onclick="exportAll()">匯出全部存檔</button>
  <button class="ghost" onclick="importBook()">匯入存檔</button><button class="ghost" onclick="showShelf()">回書架</button></div></div>
- <div class="card"><h3>怎麼玩</h3><div class="muted">跟聊天一樣打字就好。你說什麼、做什麼都自己決定，動作放括號，例：（站起來）我先走了。人物會照人設接話，沒帶沒叫的人不會亂入。想喊人就打他的名字，想換地方就說你要去哪。人物、狀態、存檔都在左上角 ☰ 裡。</div></div>`;
+ <div class="card"><h3>怎麼玩</h3><div class="muted">跟聊天一樣打字就好。你說什麼、做什麼都自己決定，動作放括號，例：（站起來）我先走了。人物會照人設接話，沒帶沒叫的人不會亂入。想喊人就打他的名字，想換地方就說你要去哪。人物、狀態、存檔、設定，長按畫面空白處就找得到。</div></div>`;
  $("#main").scrollTop=0;
 }
 function saveKeys(){keys.groq=$("#k_groq").value.trim();keys.gemini=$("#k_gemini").value.trim();keys.openrouter=$("#k_or").value.trim();saveNow();alert("存好了")}
@@ -410,7 +400,7 @@ ${stateText(b)}
 問要不要讓某人進場：[ASKENTER 名字]
 某人離場：[LEAVE 名字]
 劇情有重要新進展時，用一句話記下來：[SUMMARY 新增進展]（只寫這次新增的，系統會接在舊摘要後面，不要重寫整個摘要）
-${needSummary?"這次請附上一行 [SUMMARY ...]，把最近發生的重要進展用一句話記下來。\n":""}${mode==="dm"?`主角正在跟${dmCharObj.name}傳訊息。只輸出 [DM ${dmCharObj.name}] 開頭的訊息，一到四則短訊息，像真人傳 LINE，不要當面講話的旁白。`:"在場人物輪流自然接話，一次回 2 到 6 句短台詞就好，不要一次講一大段。需要時可穿插一則 [DM] 訊息。"}`;
+${needSummary?"這次請附上一行 [SUMMARY ...]，把最近發生的重要進展用一句話記下來。\n":""}${mode==="dm"?`主角正在跟${dmCharObj.name}傳訊息。只輸出 [DM ${dmCharObj.name}] 開頭的訊息，一到四則短訊息，像真人傳 LINE，不要當面講話的旁白。`:"在場人物輪流自然接話，一次回 2 到 6 句短台詞就好，不要一次講一大段。你的回覆最後會合併成一則純文字訊息給玩家看，台詞照標籤寫就好。需要交代動作或氣氛時，用一句短的 [SYS]，例：[SYS] 江承愣了一下。需要時可穿插一則 [DM] 訊息。"}`;
 }
 function historyMsgs(b,mode,dmCharObj){
  const out=[];
@@ -420,6 +410,7 @@ function historyMsgs(b,mode,dmCharObj){
  }else{
   for(const m of b.msgs.slice(-36)){
    if(m.who==="me")out.push({role:"user",content:m.text});
+   else if(m.who==="ai")out.push({role:"assistant",content:m.text.length>900?m.text.slice(0,900)+"…":m.text});
    else if(m.who==="sys")out.push({role:"assistant",content:"[SYS] "+(m.text.length>500?m.text.slice(0,500)+"…":m.text)});
    else{const c=b.chars.find(x=>x.id===m.who);out.push({role:"assistant",content:`[SAY ${c?c.name:m.name||""}] ${m.text}`})}
   }
@@ -508,7 +499,7 @@ async function applyAI(b,raw){
    const c=b.chars.find(x=>x.name===m[1].trim());if(!c)continue;
    const text=cleanText(m[2],b.me.gender);if(!text)continue;
    (b.dms[c.id]=b.dms[c.id]||[]).push({from:"them",text});
-   if(!(view==="dm"&&dmChar===c.id))unread++;
+   if(!(view==="dm"&&dmChar===c.id)){unread++;sayQueue.push({who:"dmnote",name:c.name,text})}
   }else if(m=line.match(/^\[SYS\]\s*(.*)$/)){
    const text=cleanText(m[1],b.me.gender);if(text&&text.length<=200)sayQueue.push({who:"sys",text});
   }else if(m=line.match(/^\[TIME\s+([^\]]+)\]/)){b.timeText=m[1].trim()}
@@ -557,17 +548,24 @@ async function applyAI(b,raw){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function deliver(b,queue){
- for(const q of queue){
-  b.msgs.push({id:uid(),who:q.who,text:q.text});
-  saveNow();if(view==="scene")renderScene();
-  await sleep(Math.min(550,220+q.text.length*16));
- }
+ if(!queue.length)return;
+ const text=queue.map(q=>lineText(b,q)).join("\n");
+ b.msgs.push({id:uid(),who:"ai",text});
+ saveNow();if(view==="scene")renderScene();
 }
 // ---------- 傳送 ----------
 async function send(){
  if(busy)return;
  const input=$("#input");const text=input.value.trim();if(!text)return;
- const b=book();if(!b)return;
+ const b=book();
+ if(!b){
+  input.value="";input.style.height="auto";
+  if(/董事長|開始|開局/.test(text)){welcomeLog=[];newPreset();return}
+  if(/自訂|自己設定/.test(text)){view="create";render();return}
+  if(/匯入/.test(text)){importBook();return}
+  welcomeLog.push({me:true,text},{me:false,text:"打「董事長」或「自訂」就好。"});
+  renderWelcome();return;
+ }
  input.value="";input.style.height="auto";
  const mode=(view==="dm"&&dmChar)?"dm":"scene";
  const dmObj=mode==="dm"?b.chars.find(c=>c.id===dmChar):null;
@@ -605,13 +603,29 @@ async function send(){
 $("#sendBtn").onclick=send;
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
 $("#input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(120,e.target.scrollHeight)+"px"});
-$("#menuBtn").onclick=openDrawer;
 $("#scrim").onclick=closeDrawer;
-$("#dmBtn").onclick=()=>go("dm");
+// 長按畫面空白處（或右鍵）開選單：設定/存檔/匯入都收在這裡，畫面主體只有聊天
+(function(){
+ const main=$("#main");let timer=null,sx=0,sy=0;
+ const cancel=()=>{clearTimeout(timer);timer=null};
+ main.addEventListener("pointerdown",e=>{
+  if(view!=="scene"&&view!=="dm")return;
+  sx=e.clientX;sy=e.clientY;cancel();
+  timer=setTimeout(()=>{timer=null;openDrawer()},650);
+ });
+ main.addEventListener("pointermove",e=>{if(timer&&Math.hypot(e.clientX-sx,e.clientY-sy)>12)cancel()});
+ main.addEventListener("pointerup",cancel);
+ main.addEventListener("pointercancel",cancel);
+ main.addEventListener("scroll",()=>{cancel();
+  const b=book();
+  if(view==="scene"&&b&&main.scrollTop<40&&b.msgs.length>showCount)loadEarlier();
+ });
+ main.addEventListener("contextmenu",e=>{e.preventDefault();if(view==="scene"||view==="dm")openDrawer()});
+})();
 // 開局：有存檔就直接進聊天室接著演，沒有才去書架開新的
 if(curId&&book()){view="scene";render()}
 else if(books.length){curId=books[0].id;view="scene";saveNow();render()}
-else{view="shelf";render()}
-window.__LS__={presetBook,customBook,cleanText,applyAI,offlineReply,systemPrompt,stateText,historyMsgs,normalizeBook,appendSummary,msgHTML,get books(){return books},set books(v){books=v},get curId(){return curId},set curId(v){curId=v}};
+else{view="scene";render()}
+window.__LS__={presetBook,customBook,cleanText,applyAI,offlineReply,systemPrompt,stateText,historyMsgs,normalizeBook,appendSummary,lineText,get books(){return books},set books(v){books=v},get curId(){return curId},set curId(v){curId=v}};
 </script>
 </body></html>
