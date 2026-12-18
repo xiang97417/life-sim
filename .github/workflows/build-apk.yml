@@ -34,10 +34,10 @@ jobs:
         with:
           name: life-sim-apk
           path: life-sim.apk
-      - name: Publish release v1
+      - name: Publish release v2
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1
-          name: 模擬人生 v1 APK
+          tag_name: v2
+          name: 模擬人生 v2 APK
           body: 安卓 APK，WebView 載入 https://xiang97417.github.io/life-sim/ 永遠最新版。存檔與 API key 存在手機裡。
           files: life-sim.apk
